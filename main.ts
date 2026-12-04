@@ -113,9 +113,9 @@ class Bot {
     // Fallback: guarantee at least one filled trade (prize eligibility)
     // with one small, quickly-closed position if nothing ever triggered.
     if (!this.fallbackDone && this.filled === 0 && step >= FALLBACK_STEP && asset === ASSETS[0]) {
-      this.fallbackDone = true;
       const spend = eq * 0.2;
       if (spend <= this.cash) {
+        this.fallbackDone = true;
         this.pending[asset] = "buy";
         this.pendingSpend[asset] = spend;
         return { action: "buy", pct: 20 };
@@ -159,8 +159,15 @@ rl.on("line", (line: string) => {
   let action: Decision = { action: "hold" };
   try {
     const c = JSON.parse(line);
-    if ((ASSETS as readonly string[]).includes(c.asset)) {
-      action = bot.decide(c.asset as Asset, Number(c.t), Number(c.open), Number(c.close));
+    const t = Number(c.t);
+    const open = Number(c.open);
+    const close = Number(c.close);
+    if (
+      (ASSETS as readonly string[]).includes(c.asset) &&
+      Number.isFinite(t) && Number.isFinite(open) && Number.isFinite(close) &&
+      open > 0 && close > 0
+    ) {
+      action = bot.decide(c.asset as Asset, t, open, close);
     }
   } catch {
     action = { action: "hold" };
